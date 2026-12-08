@@ -26,7 +26,7 @@ import json, os, re, subprocess, sys, time, threading, struct, glob
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-SURUM = "1.5"
+SURUM = "1.6"
 PORT = int(os.environ.get("OBSKURA_PORT", "8740"))
 EV = os.path.expanduser("~/OBSKURA-Baski")
 ISLER = os.path.join(EV, "isler")
@@ -43,6 +43,18 @@ SRGB_ADAYLAR = [
     "/System/Library/ColorSync/Profiles/sRGB IEC61966-2.1.icc",
 ]
 NTFY = os.environ.get("OBSKURA_NTFY", "https://ntfy.sh").rstrip("/")
+
+
+def ntfy_baslik():
+    """1.6: ntfy ücretli plan anahtarı — ~/OBSKURA-Baski/ntfy_anahtar.txt (ya da OBSKURA_NTFY_TOKEN)"""
+    t = os.environ.get("OBSKURA_NTFY_TOKEN", "")
+    if not t:
+        try:
+            with open(os.path.expanduser("~/OBSKURA-Baski/ntfy_anahtar.txt"), encoding="utf-8") as f:
+                t = f.read().strip()
+        except Exception:
+            t = ""
+    return {"Authorization": "Bearer " + t} if t else {}
 KABIN = "https://burakisik88-ctrl.github.io/booth/"
 RESIM_IZINLI = tuple(filter(None, os.environ.get("OBSKURA_RESIM_IZINLI", "https://res.cloudinary.com/").split(",")))
 os.makedirs(ISLER, exist_ok=True)
@@ -336,7 +348,7 @@ def kesim_secimi(d, acik):
 
 def ntfy_yaz(konu, veri):
     import urllib.request
-    r = urllib.request.Request(NTFY + "/" + konu, data=json.dumps(veri, ensure_ascii=False).encode("utf-8"), method="POST")
+    r = urllib.request.Request(NTFY + "/" + konu, data=json.dumps(veri, ensure_ascii=False).encode("utf-8"), method="POST", headers=ntfy_baslik())
     with urllib.request.urlopen(r, timeout=15) as y:
         return y.status == 200
 
@@ -405,7 +417,7 @@ def istasyon_dongusu():
     while True:
         try:
             since = son or "10m"
-            r = urllib.request.Request(NTFY + "/obskura-%s/json?since=%s" % (KOD, since))
+            r = urllib.request.Request(NTFY + "/obskura-%s/json?since=%s" % (KOD, since), headers=ntfy_baslik())
             with urllib.request.urlopen(r, timeout=120) as y:
                 _ist.update(bagli=True, hata="")
                 if ilk or time.time() - son_nabiz > NABIZ_SN:
