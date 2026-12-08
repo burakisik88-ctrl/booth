@@ -26,7 +26,7 @@ import json, os, re, subprocess, sys, time, threading, struct, glob
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-SURUM = "1.4"
+SURUM = "1.5"
 PORT = int(os.environ.get("OBSKURA_PORT", "8740"))
 EV = os.path.expanduser("~/OBSKURA-Baski")
 ISLER = os.path.join(EV, "isler")
@@ -341,6 +341,9 @@ def ntfy_yaz(konu, veri):
         return y.status == 200
 
 
+NABIZ_SN = 3600  # 1.5: ntfy.sh ücretsiz katman günlük mesaj sınırı (IP başına) — nabız saatte bir
+
+
 def nabiz():
     d = durum(taze=True)
     a = ayar_oku()
@@ -405,13 +408,13 @@ def istasyon_dongusu():
             r = urllib.request.Request(NTFY + "/obskura-%s/json?since=%s" % (KOD, since))
             with urllib.request.urlopen(r, timeout=120) as y:
                 _ist.update(bagli=True, hata="")
-                if ilk or time.time() - son_nabiz > 600:
+                if ilk or time.time() - son_nabiz > NABIZ_SN:
                     nabiz(); son_nabiz = time.time(); ilk = False
                 while True:
                     satir = y.readline()
                     if not satir:
                         break
-                    if time.time() - son_nabiz > 600:
+                    if time.time() - son_nabiz > NABIZ_SN:
                         nabiz(); son_nabiz = time.time()
                     try:
                         o = json.loads(satir.decode("utf-8"))
