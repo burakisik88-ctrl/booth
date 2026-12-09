@@ -63,7 +63,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.22em;
 <script>
 (function(){
   var q=new URLSearchParams(location.search);
-  var c=(q.get("c")||"").trim(),e=(q.get("e")||"").trim(),n=(q.get("n")||"").trim();
+  var c=(q.get("c")||"").trim(),e=(q.get("e")||"").trim(),n=(q.get("n")||"").trim(),tek=q.get("tek")==="1";
   var st=document.getElementById("state"),grid=document.getElementById("grid"),cnt=document.getElementById("cnt");
   if(n)document.getElementById("evName").textContent=n;
   document.title=(n?n+" — ":"")+"Etkinlik Galerisi";
@@ -102,7 +102,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.22em;
       items=(j.resources||[]).slice().sort(function(a,b){return (a.version||0)-(b.version||0)});
       if(!items.length)throw new Error("bos");
       st.style.display="none";
-      cnt.textContent=items.length+" kare";
+      cnt.textContent=tek?"Senin fotoğrafın":items.length+" kare";
       items.forEach(function(r,i){
         var a=document.createElement("a");a.href="#";
         var im=new Image();im.loading="lazy";im.src=thumb(r);im.alt="";
@@ -112,7 +112,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.22em;
       });
     })
     .catch(function(err){
-      if(err.message==="bos")fail("Bu etkinlikte henüz fotoğraf yok.<br>Çekimler başladığında kareler burada birikecek.");
+      if(err.message==="bos"&&tek)fail("Fotoğrafın henüz yükleniyor.<br>Birkaç dakika sonra bu sayfayı yenile.");
+      else if(err.message==="bos")fail("Bu etkinlikte henüz fotoğraf yok.<br>Çekimler başladığında kareler burada birikecek.");
       else if(err.message==="kapali")fail("<b>Galeri listesi şu an kapalı.</b><br>Kurulum notu: Cloudinary → Settings → Security bölümünde<br><b>\"Resource list\"</b> kısıtının kaldırılması gerekiyor.");
       else fail("Galeri şu an açılamadı.<br>Lütfen biraz sonra tekrar deneyin.");
     });
